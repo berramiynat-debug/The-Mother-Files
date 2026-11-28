@@ -59,6 +59,17 @@ const factualReplies = [
     ['The signed withdrawal slip says Barney withdrew the page at Lily’s request and the play never took place.', 'İmzalı geri çekme belgesinde Barney’nin sayfayı Lily’nin isteğiyle geri çektiği ve planın hiç uygulanmadığı yazıyor.']],
 ];
 
+export function evidenceHint(state, language = 'en') {
+  const chapter = chapters.find(({ id }) => id === state.chapter);
+  const required = chapter.deduction.sources;
+  const missing = required.filter((id) => !state.evidence.includes(id));
+  const records = titles(missing.length ? missing : required, language);
+  return localize(
+    [missing.length ? `Check ${records} for the missing evidence.` : `Review ${records} together.`,
+      missing.length ? `Bu çıkarım için henüz incelemen gereken ${missing.length === 1 ? 'belge' : 'belgeler'} ${records}.`
+        : `Bu çıkarım için ${records} birlikte değerlendirilmeli.`], language);
+}
+
 export function fallbackQuestionReply(state, question) {
   const language = questionLanguage(question);
   const normalized = question.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/ı/g, 'i')
@@ -80,16 +91,11 @@ export function fallbackQuestionReply(state, question) {
   ];
   const topic = intents.find(([, pattern]) => pattern.test(normalized))?.[0] ?? 'small';
   if (topic === 'small' || topic === 'reason') return guidedHint(state, topic, language);
+  if (topic === 'evidence') return evidenceHint(state, language);
 
   const chapter = chapters.find(({ id }) => id === state.chapter);
   const required = chapter.deduction.sources;
   const missing = required.filter((id) => !state.evidence.includes(id));
-  if (topic === 'evidence') {
-    const records = titles(missing.length ? missing : required, language);
-    return localize(
-      [missing.length ? `Check ${records} for the missing evidence.` : `Review ${records} together.`,
-        missing.length ? `Bu çıkarım için henüz bakman gerekenler arasında ${records} var.` : `Bu çıkarım için ${records} birlikte değerlendirilmeli.`], language);
-  }
   if (topic === 'cite') {
     const records = titles(required, language);
     return localize(

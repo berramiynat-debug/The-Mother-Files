@@ -17,6 +17,7 @@ async function firstChapter(page) {
 }
 
 test('a first-time player can complete the case and recover every ending without Groq', async ({ page }) => {
+  test.setTimeout(90_000);
   await page.route('**/api/hints', (route) => route.abort());
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -54,7 +55,7 @@ test('a first-time player can complete the case and recover every ending without
   await expect(citationReminder).toBeVisible();
   await cite(page, 'Cite The bar’s filing slip');
   await expect(citationReminder).toBeHidden();
-  await cite(page, 'Cite Marshall’s custody sheet');
+  await expect(page.getByRole('checkbox', { name: 'Cite Marshall’s custody sheet' })).toHaveCount(0);
   await check(page);
   await page.getByRole('button', { name: 'Continue to what never happened' }).click();
   await inspect(page, 'Inspect Signed withdrawal slip');
@@ -84,12 +85,40 @@ test('a first-time player can complete the case and recover every ending without
   await page.goto('/pub');
   await inspect(page, 'Inspect the booth photograph');
   await expect(page.getByRole('button', { name: 'Booth photograph recovered' })).toBeDisabled();
+  await expect(page.getByText('1/7 objects inspected')).toBeVisible();
+  await page.getByRole('group', { name: 'Objects in MacLaren’s' }).getByRole('button', { name: 'Suitcase' }).click();
+  await expect(page.getByText(/Check his sealed envelope here in the pub for the combination/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open the Playbook' })).toHaveCount(0);
+  const seasonRecords = {
+    cast: [{ person: { id: 1, name: 'Josh Radnor' }, character: { id: 1, name: 'Ted Mosby' } }],
+    episodes: [{ id: 1, season: 1, number: 1, name: 'Pilot' }],
+    seasons: [{ id: 1, number: 1, premiereDate: '2005-09-19' }],
+  };
+  await page.route('https://api.tvmaze.com/shows/171/{cast,episodes,seasons}', (route) =>
+    route.fulfill({ json: seasonRecords[route.request().url().split('/').pop()] }));
   await page.goto('/evidence');
-  await inspect(page, 'Pull the loose thread');
+  await page.getByRole('button', { name: 'Pull the loose thread' }).press('Enter');
+  const recoveredThread = page.getByRole('button', { name: 'Red thread recovered' });
+  await expect(recoveredThread).toBeDisabled();
+  await expect(recoveredThread).toBeFocused();
   await expect(page.getByText('Memory recovered · The red thread', { exact: true })).toBeVisible();
-  for (let index = 0; index < 3; index++) await page.getByRole('button', { name: 'Pin to thread' }).first().click();
+  await expect(page.getByText(/This keepsake counts toward the extra ending of The Fifth Alibi/)).toBeVisible();
+  const connect = page.getByRole('button', { name: 'Connect the records' });
+  const pin = page.getByRole('button', { name: 'Pin record', exact: true }).first();
+  await expect(connect).toBeDisabled();
+  await pin.click();
+  await expect(page.getByText('1 of 3 records pinned', { exact: true })).toBeVisible();
+  await inspect(page, 'Unpin');
+  await expect(page.getByText('0 of 3 records pinned', { exact: true })).toBeVisible();
+  for (let index = 0; index < 3; index++) await pin.click();
+  await expect(page.getByText('3 of 3 records pinned', { exact: true })).toBeVisible();
   await inspect(page, 'Connect the records');
-  await expect(page.getByText(/connection is saved/)).toBeVisible();
+  await expect(page.getByText('Season 1 connection is saved.', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Pinned', { exact: true })).toHaveCount(3);
+  await page.goto('/collection');
+  await page.getByRole('link', { name: 'Review filed seasons (1)' }).click();
+  await expect(page.getByText('Season 1 connection is saved.', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Return to the case' }).click();
   await page.getByText('Extra ending · 5/5 keepsakes').click();
   await inspect(page, 'Save one last seat');
@@ -120,12 +149,20 @@ test('pub activities and the sibling role remain usable and restorable', async (
   await expect(page.getByText(/For the Mosby kids/)).toBeVisible();
   await page.locator('.scene-spot[aria-label="Suitcase"]').click();
   await expect(page.getByRole('link', { name: 'Open the Playbook' })).toBeVisible();
-  await expect(page.getByText('3/7 objects inspected')).toBeVisible();
+  await page.locator('.scene-spot[aria-label="Bartender’s notebook"]').click();
+  const rule = page.getByText(/reserve the corner booth/);
+  await expect(rule).toBeHidden();
+  await inspect(page, 'Read the folded rulebook');
+  await expect(rule).toBeVisible();
+  await expect(page.getByText('Memory recovered · The booth code', { exact: true })).toBeVisible();
+  await inspect(page, 'Fold the rulebook');
+  await expect(rule).toBeHidden();
+  await expect(page.getByText('4/7 objects inspected')).toBeVisible();
   await page.reload();
-  await expect(page.getByText('3/7 objects inspected')).toBeVisible();
+  await expect(page.getByText('4/7 objects inspected')).toBeVisible();
   await page.goto('/story');
   await page.getByText('How to play', { exact: true }).click();
-  await page.getByLabel('Your role').selectOption('notebook');
+  await page.getByLabel('Guidance style').selectOption('notebook');
   await inspect(page, 'Need a hint?');
   await inspect(page, 'What should I do next?');
   await expect(page.getByText(/Mark what each record establishes/)).toBeVisible();
@@ -134,7 +171,7 @@ test('pub activities and the sibling role remain usable and restorable', async (
   await page.reload();
   await expect(page.getByRole('checkbox', { name: 'Cite Marshall’s custody sheet' })).toBeVisible();
   await page.getByText('How to play', { exact: true }).click();
-  await expect(page.getByLabel('Your role')).toHaveValue('notebook');
+  await expect(page.getByLabel('Guidance style')).toHaveValue('notebook');
 });
 
 test('return to investigation stays visible and restores the saved chapter', async ({ page }) => {
@@ -167,7 +204,7 @@ test('legacy saves preserve each archive field and require an explicit case star
     introSeen: true, story, favorites: ['episode:12285'], aliases: ['Swarley'], unlocked: ['photo'], spoilers: true,
   })), original);
   await page.goto('/story');
-  await expect(page.getByText(/umbrella case save is archived/)).toBeVisible();
+  await expect(page.getByText(/earlier case save is archived/)).toBeVisible();
   await inspect(page, 'Start the Playbook case');
   await expect(page.getByRole('button', { name: 'Open Barney’s envelope' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('mother-files-v1')))).toMatchObject({

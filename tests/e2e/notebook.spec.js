@@ -19,12 +19,30 @@ test('early requests for stronger hints leave both levels available after readin
   await expect(strongest).toHaveCount(0);
   await page.getByRole('button', { name: 'Minimize notebook' }).click();
   await page.getByRole('button', { name: 'Open Barney’s envelope' }).click();
+  await launcher.click();
+  await page.getByRole('button', { name: 'Which evidence should I examine?' }).click();
+  await expect(log.getByText('Check Barney’s signed correction for the missing evidence.')).toBeVisible();
+  await page.getByRole('button', { name: 'Minimize notebook' }).click();
   await page.getByRole('button', { name: 'Inspect Barney’s signed correction' }).click();
   await launcher.click();
   await stronger.click();
   await expect(log.getByText(/Count signers and signatures separately/)).toBeVisible();
   await strongest.click();
   await expect(log.getByText(/Match the names in Barney’s correction/)).toBeVisible();
+
+  const why = page.getByRole('button', { name: 'Why is my deduction incorrect?' });
+  const check = page.getByRole('button', { name: 'Check deduction' });
+  await expect(why).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Five people signed.' }).check();
+  await check.click();
+  await expect(why).toBeVisible();
+  await page.getByRole('radio', { name: 'Four people signed.' }).check();
+  await check.click();
+  await expect(why).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Cite Marshall’s custody sheet' }).check();
+  await page.getByRole('checkbox', { name: 'Cite Barney’s signed correction' }).check();
+  await check.click();
+  await expect(launcher).toHaveCount(0);
 });
 
 test('keyboard, progressive guided hints, safe text, and progress isolation', async ({ page }) => {
@@ -139,7 +157,7 @@ test('custom notebook questions get different guided answers during a provider o
   await page.getByRole('button', { name: 'Open Barney’s envelope' }).click();
   for (const [text, reply] of [
     ['Marshall’ın tutanağında kaç imza var?', /Marshall’ın imza tutanağında beş imza/],
-    ['Hangi kanıta bakmalıyım?', /henüz bakman gerekenler arasında Barney’nin imzalı açıklaması/],
+    ['Hangi kanıta bakmalıyım?', /henüz incelemen gereken belge Barney’nin imzalı açıklaması/],
   ]) {
     await question.fill(text);
     await send.click();

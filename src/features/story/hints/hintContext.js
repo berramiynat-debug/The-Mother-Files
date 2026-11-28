@@ -30,8 +30,8 @@ const chapterHints = {
 
 const generic = {
   inspect: ['I’d read the remaining records before making the call.', 'Karar vermeden önce kalan belgeleri okurdum.'],
-  evidence: ['Reopen the records beside the deduction and compare what each can establish.', 'Çıkarımın yanındaki belgeleri yeniden aç ve her birinin neyi kanıtladığına bak.'],
   next: ['Choose the claim the records support, cite the relevant records, then check your deduction.', 'Belgelerin desteklediği iddiayı seç, ilgili belgeleri işaretle ve çıkarımını kontrol et.'],
+  nextTimeline: ['Put the events in timestamp order, then choose a conclusion and cite the records that support it.', 'Olayları saat sırasına koy, sonra sonucunu seç ve destekleyen belgeleri işaretle.'],
   solved: ['We’ve checked this deduction. Use the next action in the case file.', 'Bu çıkarımı kontrol ettik. Dosyada gösterilen bir sonraki adımı kullan.'],
   unrelated: ['I’m keeping these margins for the case. Ask me about a record or what to do next.', 'Bu defteri soruşturma için tutuyorum. Bir belgeyi veya sıradaki adımı sorabilirsin.'],
 };
@@ -77,12 +77,14 @@ export function buildHintContext(state) {
   const chapter = chapters.find(({ id }) => id === state.chapter);
   const solved = state.completed.includes(chapter.deduction.id);
   const unopened = chapter.discover.filter((id) => !state.evidence.includes(id));
+  const evidence = reviewedHintRecords(state).map((id) => ({ id, title: exhibits[id].title, text: exhibits[id].text }));
+  const citationControls = evidence.filter(({ id }) => chapter.deduction.sources.includes(id)).map(({ title }) => 'Cite ' + title);
   return {
     chapter: chapter.id, objective: chapter.goal, solved,
-    evidence: reviewedHintRecords(state).map((id) => ({ id, title: exhibits[id].title, text: exhibits[id].text })),
+    evidence,
     completed: chapters.filter(({ deduction }) => state.completed.includes(deduction.id)).map(({ deduction }) => deduction.confirmed),
     interactions: solved ? ['Use the next action in the case file'] :
-      ['Cite reviewed records', 'Check a deduction', ...unopened.map((id) => exhibits[id].action || 'Inspect ' + exhibits[id].title),
+      ['Check deduction', ...citationControls, ...unopened.map((id) => exhibits[id].action || 'Inspect ' + exhibits[id].title),
         ...(chapter.timeline ? ['Order recorded events'] : [])],
     witness: claims[chapter.claim], level: Math.min(state.level, availableHintLevel(state)),
     source: 'Original fictional case. Television episodes are outside this notebook.',
@@ -102,11 +104,11 @@ export function guidedHint(state, topic, language = 'en', role = 'questions') {
   if (topic === 'off-topic') line = generic.unrelated;
   else if (solved) line = generic.solved;
   else if (topic === 'next') {
-    line = missing ? generic.inspect : generic.next;
-    if (missing && role === 'notebook') line = ['I’ll ask Dad to wait. Mark what each record establishes in your notebook.',
-      'Ben babamdan beklemesini isterim. Her belgenin neyi kanıtladığını defterine yaz.'];
+    line = chapter.timeline ? generic.nextTimeline : generic.next;
+    if (missing) line = role === 'notebook'
+      ? ['I’ll ask Dad to wait. Mark what each record establishes as you review it.', 'Ben babamdan beklemesini isterim. Belgeleri incelerken her birinin neyi kanıtladığını belirle.']
+      : generic.inspect;
   }
-  else if (topic === 'evidence') line = missing ? chapterHints[state.chapter][0] : generic.evidence;
   else if (topic === 'reason') line = missing || state.level === 1 ? chapterHints[state.chapter][1] : line;
   return line[language === 'tr' ? 1 : 0];
 }

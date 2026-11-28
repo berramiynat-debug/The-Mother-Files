@@ -10,7 +10,7 @@ const frames = [
   ['Legen—', 'Wait for it…', 1700],
   [<>Legen<em>dary!</em></>, '', 1200],
   ['A page has gone missing.', 'Barney says The Fifth Alibi never happened. Marshall has a signed record of the page.', 2700],
-  ['Your turn, kids.', 'Open Barney’s envelope and use the records to check my story, one detail at a time.'],
+  ['Your turn, kids.', 'In The Mystery, open Barney’s envelope and use the records to check my story, one detail at a time.'],
 ];
 
 const sceneNames = ['Living room', 'Archive scan', 'The pause', 'Legendary', 'The missing page', 'Your turn'];
@@ -52,7 +52,7 @@ export default function Intro() {
     setAutoplay(false);
     setStep(index);
   }
-  return <Modal title="The Memory Glitch" className="intro" onClose={finishIntro}>
+  return <Modal title="Archive introduction" className="intro" onClose={finishIntro}>
     <div className="intro-inner">
       <div className="intro-playbook" aria-hidden="true"><BookMarked size={38} strokeWidth={1.8} /></div>
       <p className="eyebrow">Dad’s archive · Living room, 2030</p>

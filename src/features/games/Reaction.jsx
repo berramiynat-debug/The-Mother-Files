@@ -47,7 +47,7 @@ export default function Reaction() {
   return <div className="panel quiz reaction" onKeyDown={(event) => {
     if (event.code === 'Space' && !finished && event.target === event.currentTarget && !event.repeat) { event.preventDefault(); hit(); }
   }} tabIndex={0}>
-    <p>Catch the moving marker inside the yellow zone. Use the button, or press Space while the game is focused.</p>
+    <p>Catch the marker inside the yellow zone using the button or Space while the game is focused. Near misses can score points, and consecutive hits build your combo.</p>
     <label className="field-label">Difficulty <select value={difficulty} onChange={(event) => changeDifficulty(event.target.value)}>
       {Object.keys(reactionSettings).map((key) => <option key={key}>{key}</option>)}</select></label>
     <div className="game-stats"><span>{runs.length} / {limit} attempts</span><span>Combo {combo}</span><span>{runs.reduce((sum, shot) => sum + shot.points, 0)} points</span></div>

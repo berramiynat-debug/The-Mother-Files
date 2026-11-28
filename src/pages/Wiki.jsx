@@ -14,10 +14,10 @@ const matches = (value, search) => value.toLowerCase().includes(search.trim().to
 
 function PeopleListing({ mode, title, description }) {
   const cast = useResource('cast', tvmazeService.characters);
-  const credits = useResource('credits', getCredits);
+  const credits = useResource(mode === 'cast' ? 'credits' : null, getCredits);
   const { state } = useArchive();
   const [search, setSearch] = useState('');
-  const rows = (cast.data ?? []).filter((row) => (state.spoilers || !protectedName(row.name)) && matches(row.name + ' ' + row.actor.name, search));
+  const rows = (cast.data ?? []).filter((row) => (state.spoilers || (!protectedName(row.name) && !protectedName(row.actor.name))) && matches(row.name + ' ' + row.actor.name, search));
   return <section className="wrap page">
     <PageHeading eyebrow="Series archive" title={title} description={description}><SpoilerToggle /></PageHeading>
     <div className="filter-bar"><SearchField label={'Search ' + mode} value={search} onChange={setSearch} placeholder={'Search ' + mode + '…'} /><p>{cast.data && rows.length + ' files'}</p></div>
@@ -28,7 +28,8 @@ function PeopleListing({ mode, title, description }) {
           const image = mode === 'characters' ? row.image : tmdbImage(tmdb?.photo, 'w500') || row.actor.image;
           return <PersonCard key={row.id} row={row} mode={mode} image={image} />;
         })}
-      </div> : <Empty><button className="button secondary" onClick={() => setSearch('')}>Clear search</button></Empty>}
+      </div> : search.trim() ? <Empty><button className="button secondary" onClick={() => setSearch('')}>Clear search</button></Empty>
+        : <Empty title="No records available" />}
     </Status>
     <p className="credit">Series data by TVmaze{mode === 'cast' && credits.data ? ' · Additional portraits by TMDB' : ''}</p>
   </section>;
@@ -40,13 +41,15 @@ export const Cast = () => <PeopleListing mode="cast" title="The cast." descripti
 export function Seasons() {
   const seasons = useResource('seasons', tvmazeService.seasons);
   const { state, unlock } = useArchive();
+  const dateRecovered = state.unlocked.includes('date');
   return <section className="wrap page">
     <PageHeading eyebrow="Series archive" title="The timeline." description="I remember most of these nights. For the actual dates, trust the timeline."><SpoilerToggle /></PageHeading>
     <Status resource={seasons}>
       {seasons.data?.length ? <div className="timeline">
         {[...seasons.data].sort((a, b) => a.number - b.number).map((row) => <article className="timeline-entry" key={row.id}>
           <div className="timeline-mark"><span>{String(row.number).padStart(2, '0')}</span>{row.number === 1
-            ? <button className="timeline-date" onClick={() => unlock('date')} title="Inspect the first archive date">{row.date}</button>
+            ? <button className="timeline-date" aria-disabled={dateRecovered} onClick={dateRecovered ? undefined : () => unlock('date')}
+              title={dateRecovered ? 'Premiere keepsake recovered' : 'Inspect the first archive date'}>{row.date || 'Unknown date'}</button>
             : <small>{row.date || 'Unknown date'}</small>}</div>
           <Link to={'/seasons/' + row.number} className="timeline-card">
             {row.number >= 8 && !state.spoilers ? <div className="picture picture-fallback timeline-image"><LockKeyhole /></div> : <Picture src={row.image} className="timeline-image" />}
@@ -94,7 +97,10 @@ export function Episodes() {
       <p className="results-count" aria-live="polite">{rows.length} {rows.length === 1 ? 'episode' : 'episodes'}</p>
       {rows.length ? <><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{rows.slice(0, limit).map((row) => <EpisodeCard key={row.id} row={row} />)}</div>
         {rows.length > limit && <div className="load-more"><button className="button secondary" onClick={() => setLimit(limit + 12)}>Load more episodes</button><small>{limit} of {rows.length} shown</small></div>}
-      </> : <Empty><button className="button secondary" onClick={() => { setSearch(''); setSeason(''); setFavorites(false); setLimit(12); }}>Clear filters</button></Empty>}
+      </> : search.trim() || season || favorites
+        ? <Empty title={favorites && !search.trim() && !season ? 'No favorite episodes' : undefined}>
+          <button className="button secondary" onClick={() => { setSearch(''); setSeason(''); setFavorites(false); setLimit(12); }}>Clear filters</button>
+        </Empty> : <Empty title="No episodes available" />}
     </Status>
     <p className="credit">Episode records by TVmaze</p>
   </section>;

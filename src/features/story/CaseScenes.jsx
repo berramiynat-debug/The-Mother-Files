@@ -19,24 +19,25 @@ function EvidenceRecords({ chapter, progress, citations, setCitations, inspect }
   const available = [...new Set([...chapter.discover, ...chapter.deduction.sources,
     ...(chapter.compare ?? []).filter((id) => progress.discovered.includes(id))])];
   return <fieldset className="case-choices">
-    <legend>Evidence to examine and cite</legend>
+    <legend>Case records</legend>
     <div className="case-records">
       {available.map((id) => {
         const exhibit = exhibits[id];
         const read = progress.discovered.includes(id);
+        const supporting = chapter.deduction.sources.includes(id);
         return <article key={id} className={'case-record' + (read ? ' case-record-read' : '')}>
           <h3 tabIndex={-1} id={'case-record-' + id}><FileText size={17} aria-hidden="true" /> {exhibit.title}</h3>
           {read ? <>
             {chapter.discover.includes(id) ? <p>{exhibit.text}</p> :
               <details><summary>Review record</summary><p>{exhibit.text}</p></details>}
-            <label className="case-citation"><input type="checkbox" checked={citations.includes(id)}
+            {supporting && <label className="case-citation"><input type="checkbox" checked={citations.includes(id)}
               onChange={(event) => setCitations(event.target.checked ? [...citations, id] : citations.filter((value) => value !== id))} />
-              Cite {exhibit.title}</label>
+              Cite {exhibit.title}</label>}
           </> : <button className={'button ' + (exhibit.action ? 'primary' : 'secondary')}
             aria-label={exhibit.action ?? 'Inspect ' + exhibit.title} onClick={() => inspect(id)}>
             {exhibit.action ?? 'Inspect record'}
           </button>}
-          {read && <p className="credit">{chapter.deduction.sources.includes(id) ? 'Case record' : 'Optional reference'} · {witnesses[exhibit.witness]}</p>}
+          {read && <p className="credit">{supporting ? 'Case record' : 'Optional reference'} · {witnesses[exhibit.witness]}</p>}
         </article>;
       })}
     </div>
@@ -56,16 +57,21 @@ export function CaseScene({ chapter, progress, inspect, dispatch, onIncorrect })
     const answer = { type: 'deduce', choice, citations, order };
     const message = assessDeduction(progress, answer);
     setFeedback(message);
-    onIncorrect(Boolean(message));
+    onIncorrect(message === deduction.wrong);
     if (!message) dispatch(answer, true);
+  }
+
+  function clearFeedback() {
+    setFeedback('');
+    if (feedback === deduction.wrong) onIncorrect(false);
   }
 
   if (solved) return <p className="case-found" role="status"><Check size={19} aria-hidden="true" /> {deduction.confirmed}</p>;
   return <>
     <EvidenceRecords chapter={chapter} progress={progress} citations={citations} inspect={inspect}
-      setCitations={(next) => { setCitations(next); setFeedback(''); }} />
+      setCitations={(next) => { setCitations(next); clearFeedback(); }} />
     <WitnessRecording chapter={chapter} />
-    <form onSubmit={check} onChange={() => setFeedback('')}>
+    <form onSubmit={check} onChange={clearFeedback}>
       {chapter.timeline && <fieldset className="case-choices">
         <legend>Put the events in order</legend>
         <div className="case-timeline">

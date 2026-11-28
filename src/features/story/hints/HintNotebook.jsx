@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Minus } from 'lucide-react';
-import { chapters } from '../../../data/investigation.js';
 import { questionLimit } from './hintContext.js';
 import { useHintAssistant } from './useHintAssistant.js';
 
@@ -8,7 +7,6 @@ const prompts = {
   next: 'What should I do next?',
   small: 'Can you give me a small hint?',
   evidence: 'Which evidence should I examine?',
-  reason: 'Why is my deduction incorrect?',
 };
 
 export default function HintNotebook({ progress, spoilers, incorrect }) {
@@ -20,7 +18,6 @@ export default function HintNotebook({ progress, spoilers, incorrect }) {
   const panelId = useId();
   const headingId = useId();
   const { turns, pending, retry, level, quick, more, ask, cancel } = useHintAssistant(progress, spoilers);
-  const solved = chapters.some(({ id, deduction }) => id === progress.chapter && progress.completed.includes(deduction.id));
 
   useEffect(() => { if (open) minimize.current?.focus(); }, [open]);
   useEffect(() => {
@@ -47,8 +44,9 @@ export default function HintNotebook({ progress, spoilers, incorrect }) {
         </header>
         <div className="hint-prompts" role="group" aria-label="Guided hints">
           {Object.entries(prompts).map(([topic, label]) => <button type="button" key={topic}
-            disabled={topic === 'reason' && !incorrect} onClick={() => quick(topic, label, topic === 'small' ? 1 : level)}>{label}</button>)}
-          {!solved && level < 3 && <button type="button" onClick={more}>{level === 1 ? 'Give me a stronger hint' : 'Give me the strongest hint'}</button>}
+            onClick={() => quick(topic, label, topic === 'small' ? 1 : level)}>{label}</button>)}
+          {incorrect && <button type="button" onClick={() => quick('reason', 'Why is my deduction incorrect?')}>Why is my deduction incorrect?</button>}
+          {level < 3 && <button type="button" onClick={more}>{level === 1 ? 'Give me a stronger hint' : 'Give me the strongest hint'}</button>}
         </div>
         <div className="hint-history" ref={history} role="log" aria-label="Notebook conversation">
           {turns.map((turn) => <div key={turn.id} className="hint-turn">

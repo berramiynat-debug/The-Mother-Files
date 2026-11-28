@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Calendar, Clapperboard, GitBranch, Link2, Users } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Calendar, Check, Clapperboard, Link2, Pin, Users } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 import { PageHeading, Empty, SpoilerToggle, Status } from '../components/UI.jsx';
 import { useArchive } from '../context/archiveContext.js';
 import { useResource } from '../hooks/useResource.js';
@@ -10,46 +10,59 @@ import { episodeCode, protectEpisode } from '../services/normalizers/records.js'
 export default function Evidence() {
   const result = useResource('evidence', himymArchiveService.evidence);
   const { state, set, unlock } = useArchive();
+  const { state: entry } = useLocation();
   const rows = result.data ?? [];
-  const [season, setSeason] = useState(1);
+  const [selectedSeason, setSeason] = useState(() => entry?.season ?? 1);
   const [selected, setSelected] = useState([]);
-  const [note, setNote] = useState('');
-  const row = rows.find((item) => item.season.number === season);
+  const row = rows.find((item) => item.season.number === selectedSeason) ?? rows[0];
+  const season = row?.season.number;
   const choose = (key) => setSelected((previous) => previous.includes(key) ? previous.filter((item) => item !== key) : [...previous, key]);
   const connected = state.connections.includes(season);
+  const threadRecovered = state.unlocked.includes('string');
 
   function connect() {
-    if (selected.length !== 3) return;
     set('connections', (items) => items.includes(season) ? items : [...items, season]);
-    setNote('The connection is saved. You can review this season’s records anytime.');
   }
 
   return <section className="wrap page">
-    <PageHeading eyebrow="Investigation workspace" title="The evidence board." description="Kids, pin a date, an episode, and a witness to the thread. If I start explaining why I bought the corkboard, you have my permission to keep going.">
+    <PageHeading eyebrow="Series archive" title="The evidence board." description="Pin the season’s premiere date, opening episode, and featured character. Connect the three records to mark the season file as reviewed. You can revisit your filed seasons from Recovered Memories.">
       <SpoilerToggle />
     </PageHeading>
     <Status resource={result}>
       {!row ? <Empty title="No evidence to pin" /> : <>
-        <label className="field-label game-filter">Open a season file <select value={season} onChange={(event) => { setSeason(Number(event.target.value)); setSelected([]); setNote(''); }}>
+        <label className="field-label game-filter">Open a season file <select value={season} onChange={(event) => { setSeason(Number(event.target.value)); setSelected([]); }}>
           {rows.map((record) => <option value={record.season.number} key={record.season.id}>Season {record.season.number}{state.connections.includes(record.season.number) ? ' · connected' : ''}</option>)}</select></label>
-        <div className={'evidence-board ' + (connected ? 'connected' : '')}>
+        <p className="evidence-progress" role="status">{connected ? `Season ${season} connection is saved.` : `${selected.length} of 3 records pinned`}</p>
+        <div className="evidence-board" data-connected={connected}>
           {[
-            ['date', Calendar, row.season.date, '/seasons/' + season, 'Timeline record'],
+            ['date', Calendar, row.season.date || 'Date unavailable', '/seasons/' + season, 'Premiere date'],
             ['episode', Clapperboard, protectEpisode(row.episode, state.spoilers).name, '/episodes/' + row.episode.id, episodeCode(row.episode)],
-            ['witness', Users, row.character.name, '/characters/' + row.character.id, 'Story witness'],
-          ].map(([id, Icon, label, url, type]) => <article className="evidence-note" key={id}>
-            <i /><Icon size={24} /><p className="eyebrow">{type}</p><Link to={url}><h2>{label}</h2></Link>
-            <button className="button" aria-pressed={selected.includes(id)} onClick={() => choose(id)}>{selected.includes(id) ? 'Unpin' : 'Pin to thread'}</button>
-          </article>)}
-          <button className="thread-secret" aria-label="Pull the loose thread" title="Pull the loose thread" onClick={() => {
-            unlock('string'); setNote('The tag reads “Lost & Found.” Follow the yellow umbrella back to the archive entrance.');
-          }}><GitBranch size={19} /></button>
+            ['character', Users, row.character.name, '/characters/' + row.character.id, 'Featured character'],
+          ].map(([id, Icon, label, url, type]) => {
+            const pinned = connected || selected.includes(id);
+            return <article className="evidence-note" data-pinned={pinned} key={id}>
+              <Icon size={24} aria-hidden="true" /><p className="eyebrow">{type}</p><Link to={url}><h2 id={`evidence-${id}`}>{label}</h2></Link>
+              {connected ? <span className="evidence-pinned"><Check size={16} aria-hidden="true" /> Pinned</span>
+                : <button className="button" onClick={() => choose(id)} aria-describedby={`evidence-${id}`}>
+                  {pinned ? <Check size={16} aria-hidden="true" /> : <Pin size={16} aria-hidden="true" />}
+                  {pinned ? 'Unpin' : 'Pin record'}
+                </button>}
+            </article>;
+          })}
         </div>
-        <div className="button-row evidence-actions"><button className="button primary" disabled={selected.length !== 3} onClick={connect}><Link2 size={18} /> Connect the records</button>
-          <Link className="button secondary" to="/story">Return to the case</Link></div>
-        {(note || connected) && <p className="note" role="status">{note || 'This season thread is connected.'}</p>}
-        <p className="credit">TVmaze supplies the episode, date, and character records. Witness assignments are original to this archive activity.</p>
+        <div className="button-row"><button className="button primary" disabled={connected || selected.length !== 3} onClick={connect}><Link2 size={18} aria-hidden="true" /> {connected ? 'Records connected' : 'Connect the records'}</button></div>
+        <p className="credit">Season, episode, and character records by TVmaze.</p>
       </>}
     </Status>
+    <section className="panel evidence-keepsake">
+      <div><h2>The red thread</h2><p>{threadRecovered ? 'Filed in Recovered Memories. This keepsake counts toward the extra ending of The Fifth Alibi.' : 'Recover this keepsake for the extra ending of The Fifth Alibi.'}</p></div>
+      <div className="button-row">
+        <button className="button secondary" aria-disabled={threadRecovered}
+          onClick={threadRecovered ? undefined : () => unlock('string')}>
+          {threadRecovered ? 'Red thread recovered' : 'Pull the loose thread'}
+        </button>
+        <Link className="text-link" to="/story">Return to the case</Link>
+      </div>
+    </section>
   </section>;
 }

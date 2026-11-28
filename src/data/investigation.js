@@ -8,7 +8,7 @@ export const witnesses = {
 };
 
 export const claims = {
-  five: 'Marshall counted five separate witnesses.',
+  five: 'Marshall thought the five signatures came from five different people.',
   firstRound: 'Ted remembers being there when Robin opened the tab.',
   author: 'Ted assumed Barney wrote the entire entry.',
   never: 'Barney says the play never happened.',
@@ -21,7 +21,7 @@ export const exhibits = {
   },
   aliases: {
     title: 'Barney’s signed correction', witness: 'barney',
-    text: '“For the record: I signed my name and the Lorenzo von Matterhorn line. Lorenzo is one of my aliases. Swarley was an unrelated coffee incident.” · Signed, Barney Stinson.',
+    text: '“I signed twice, once under my own name and once as Lorenzo von Matterhorn.” · Signed, Barney Stinson.',
   },
   reservation: {
     title: 'Corner booth reservation', witness: 'bar',
@@ -105,8 +105,8 @@ export const chapters = [
 export const endings = {
   restored: { choice: 'File the corrected case', title: 'The archive restored', text: 'Kids, you filed the draft and credited Aunt Lily, then sealed the private line. Barney drafted a footnote and asked if he could sign it twice.' },
   published: { choice: 'Share a redacted account', title: 'The city reads it first', text: 'Robin published how you corrected the record and left the private evening out. By breakfast, Barney had written two letters to the editor. One came from Lorenzo.' },
-  sealed: { choice: 'Keep the page at the booth', title: 'A private table', text: 'Lily put the page in a sleeve under the booth. When I reached for the recorder, you handed me a coaster and asked me to sit down.' },
-  secret: { choice: 'Save one last seat', title: 'One last seat', text: 'The keepsakes brought everybody back to the booth. Barney pulled up a chair without a speech. Then I sat down, and you two told the story.' },
+  sealed: { choice: 'Keep the page at the booth', title: 'A private table', text: 'Lily returned the sealed sleeve to its place under the booth. When I reached for the recorder, you handed me a coaster and asked me to sit down.' },
+  secret: { choice: 'Save one last seat', title: 'One last seat', text: 'Kids, you opened the memory book at the booth and showed us the keepsakes you’d found. Barney pulled up a chair without a speech. Then I sat down, and you two told the story.' },
 };
 
 export const caseExhibits = {

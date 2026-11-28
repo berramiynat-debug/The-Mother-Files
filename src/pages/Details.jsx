@@ -19,23 +19,26 @@ const clueStyle = { 'Ted Mosby': 'Architect of a thousand side stories', 'Marsha
 
 function IdentityFolder({ character }) {
   const resource = useResource('identities', himymCharacterService.identities);
-  const { state, set, unlock } = useArchive();
+  const { state, set } = useArchive();
   const [flash, setFlash] = useState('');
   const row = himymArchiveService.identify(resource.data ?? [], character.name);
+  const isFiled = (name) => state.aliases.includes(character.name + '|' + name);
   const reveal = (name) => {
     const key = character.name + '|' + name;
-    set('aliases', (items) => items.includes(key) ? items : [...items, key]);
-    if (name === 'Swarley') { unlock('swarley'); setFlash('Swarley protocol unlocked.'); }
-    else if (name === 'Robin Sparkles') { unlock('sparkles'); setFlash('Mall transmission restored.'); }
-    else setFlash('Alias filed · ' + name);
+    const reward = name === 'Swarley' ? 'swarley' : name === 'Robin Sparkles' ? 'sparkles' : undefined;
+    set('aliases', (items) => items.includes(key) ? items : [...items, key], { reward });
+    setFlash(reward === 'swarley' ? 'Swarley protocol unlocked.' : reward === 'sparkles' ? 'Mall transmission restored.' : 'Alias filed · ' + name);
   };
 
   return <section className="panel">
     <p className="eyebrow">Identity folder</p><h2>Alternate identities</h2>
     <Status resource={resource}>
-      {row?.aliases.length ? <><p>Community records · {state.aliases.filter((alias) => alias.startsWith(character.name + '|')).length} of {row.aliases.length} filed</p>
-        {row.occupations.length > 0 && (state.spoilers || character.name !== 'Barney Stinson') && <p>Occupation clue · {row.occupations.join(' / ')}</p>}
-        <div className="chip-row">{row.aliases.map((name) => <button className="tag" aria-pressed={state.aliases.includes(character.name + '|' + name)} key={name} onClick={() => reveal(name)}>{name}</button>)}</div>
+      {row?.occupations.length > 0 && (state.spoilers || character.name !== 'Barney Stinson') && <p>Community occupation record · {row.occupations.join(' / ')}</p>}
+      {row?.aliases.length ? <><p>Save aliases to this dossier · {row.aliases.filter(isFiled).length} of {row.aliases.length} filed</p>
+        <div className="chip-row">{row.aliases.map((name) => {
+          const filed = isFiled(name);
+          return <button className="tag alias-tag" aria-disabled={filed} key={name} onClick={filed ? undefined : () => reveal(name)}>{name}</button>;
+        })}</div>
       </> : <p>No community aliases for this dossier.</p>}
     </Status>
     {flash && <p key={flash} role="status" className={flash.startsWith('Mall') ? 'sparkles' : 'reveal-text'}>{flash}</p>}
@@ -66,9 +69,10 @@ export function CharacterDetail() {
           </div>
           <div><PageHeading eyebrow="Character dossier" title={character.name} description={clueStyle[character.name]} />
             <p>Portrayed by <Link className="text-link" to={'/cast/' + character.actor.id}>{character.actor.name}</Link>.</p>
-            <div className="button-row"><Link className="button secondary" to="/evidence">Open the evidence board</Link>
-              {character.name === 'Barney Stinson' && <button className="button secondary" aria-pressed={suit} onClick={() => { setSuit(!suit); unlock('suit'); }}>{suit ? 'Undo the makeover' : 'Suit up'}</button>}
-            </div><Credit row={character} />
+            {character.name === 'Barney Stinson' && <div className="button-row">
+              <button className="button secondary" onClick={() => { setSuit(!suit); if (!suit) unlock('suit'); }}>{suit ? 'Undo the makeover' : 'Suit up'}</button>
+            </div>}
+            <Credit row={character} />
           </div>
         </div>
         <IdentityFolder key={character.id} character={character} />

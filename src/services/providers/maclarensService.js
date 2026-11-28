@@ -4,9 +4,9 @@ const jokes = [
   'A detective walks into a bar. The bartender asks for a tip. The detective opens a notebook.',
 ];
 const notebook = [
-  'The bartender dries the corner booth first. Its window is usually the first to catch the rain.',
-  'One of the keys behind the bar opens a drawer labeled “tomorrow.” No one has worked out which tomorrow.',
-  'If an envelope arrives after midnight, check whether it is dated yesterday.',
+  'We kept a spare chair by the corner booth. Somebody always turned up after we thought the table was full.',
+  'The opening receipt stayed in the till. The coat ledger stayed by the door. Check both when you need to put the night in order.',
+  'We filed the drafts and the signed notes separately. Check the signatures before you say who wrote a line.',
 ];
 export const maclarensService = {
   pick(kind, index) {

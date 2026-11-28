@@ -15,8 +15,8 @@ export const plays = [
     { label: 'Tell the part he already shared with you.', text: 'Ted finishes the story himself, including a surprisingly moving bit about a bus stop.', heart: 2, flair: 0 },
     { label: 'Invent a lost subway station beneath the pub.', text: 'Robin pulls out her phone and starts checking city records. Commit to the bit.', heart: 0, flair: 3 },
   ] },
-  { title: 'The walk home', line: 'By closing time it was pouring. We had one umbrella and five radically different ideas about how wide it was.', choices: [
-    { label: 'Walk everyone to their corner, one at a time.', text: 'You get home last. For once, no one minds the long version of the story.', heart: 3, flair: 0 },
+  { title: 'The walk home', line: 'By closing time it was pouring. We had one awning and five opinions about when to make a run for it.', choices: [
+    { label: 'Help everyone get to their ride first.', text: 'You get home last. For once, no one minds the long version of the story.', heart: 3, flair: 0 },
     { label: 'Organize a sprint from awning to awning.', text: 'The last sprint ends at a corner diner. It might have been the plan all along.', heart: 0, flair: 2 },
   ] },
 ];

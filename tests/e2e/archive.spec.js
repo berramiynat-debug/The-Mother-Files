@@ -326,3 +326,21 @@ test('live character aliases, canon conflict, and Case File 3355', async ({ page
   await expect(page.getByRole('heading', { name: 'Case File 3355', exact: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Swarley protocol' })).toBeVisible();
 });
+
+test('provider status reflects the responding source even when TVmaze needs a retry', async ({ page }) => {
+  let blocked = true;
+  await page.route('https://api.tvmaze.com/shows/171/cast', (route) => blocked
+    ? route.fulfill({ status: 404, json: {} })
+    : route.fulfill({ json: [{ character: { id: 1, name: 'Ted Mosby' }, person: { id: 2, name: 'Josh Radnor' } }] }));
+  await page.route('https://himym-api.vercel.app/api/characters', (route) => route.fulfill({
+    json: [{ name: 'Ted Mosby', actor: 'Josh Radnor', nickNames: [] }],
+  }));
+  await page.goto('/sources');
+  const source = (name) => page.locator('.source').filter({ has: page.getByRole('heading', { name, exact: true }) });
+  await expect(source('TVmaze')).toContainText('Unavailable');
+  await expect(source('HIMYM Character API')).toContainText('Healthy');
+  blocked = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(source('TVmaze')).toContainText('Healthy');
+  await expect(page.getByRole('row', { name: 'Ted Mosby Josh Radnor Verified' })).toBeVisible();
+});

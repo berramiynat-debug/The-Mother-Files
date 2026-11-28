@@ -7,7 +7,7 @@ import { himymCharacterService } from '../services/providers/himymCharacterServi
 
 export default function Quotes() {
   const { state } = useArchive();
-  const resource = useResource('quotes', himymCharacterService.sampleQuotes);
+  const resource = useResource(state.spoilers ? 'quotes' : null, himymCharacterService.sampleQuotes);
   const [search, setSearch] = useState('');
   const [speaker, setSpeaker] = useState('');
   const quotes = resource.data ?? [];
@@ -16,14 +16,13 @@ export default function Quotes() {
     && (row.line + ' ' + row.author).toLowerCase().includes(search.trim().toLowerCase()));
 
   return <section className="wrap page">
-    <PageHeading eyebrow="Audio transcript archive" title="Recovered lines." description="I remember most of the punch lines. Use the transcript to check who actually said them.">
+    <PageHeading eyebrow="Audio transcript archive" title="Recovered lines." description="Browse short quotes from the series by speaker or search for a line.">
       <div className="heading-actions">
-        <SpoilerToggle />
+        {state.spoilers && <SpoilerToggle />}
         <Link className="button secondary" to="/games?game=narrator">Play Quote Detective</Link>
       </div>
     </PageHeading>
-    <Status resource={resource}>
-      {!state.spoilers ? <SpoilerLock>The Character API serves random quotations without episode dates. Allow spoilers to browse those unclassified lines.</SpoilerLock> : <>
+    {!state.spoilers ? <SpoilerLock>The Character API serves random quotes without episode dates. Allow spoilers to browse these lines.</SpoilerLock> : <Status resource={resource}>
         <div className="filter-bar"><SearchField label="Search quotes" value={search} onChange={setSearch} placeholder="Search recovered lines…" />
           <label><span className="sr-only">Speaker</span><select value={speaker} onChange={(event) => setSpeaker(event.target.value)}><option value="">All speakers</option>
             {speakers.map((author) => <option key={author}>{author}</option>)}</select></label>
@@ -34,7 +33,6 @@ export default function Quotes() {
         <div className="button-row load-more">
           <button className="button secondary" onClick={resource.retry}>Recover more lines</button>
         </div>
-      </>}
-    </Status>
+    </Status>}
   </section>;
 }

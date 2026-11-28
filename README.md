@@ -9,7 +9,7 @@ Legendiary! is an unofficial *How I Met Your Mother* wiki and an original intera
 ## APIs used
 
 - **TVmaze API** supplies the series overview, season and episode listings, episode details, and character and cast records. It also powers the Evidence Board and Guess the Episode. The browser makes `GET` requests directly to `api.tvmaze.com`.
-- **HIMYM Character API** supplies community nicknames and occupations, plus random quotes for Quotes, The Unreliable Narrator, and the pub jukebox. The browser calls `GET /api/characters` and `GET /api/quotes` on `himym-api.vercel.app`.
+- **HIMYM Character API** supplies community nicknames and occupations, plus random quotes for Quotes, Quote Detective, and the pub jukebox. The browser calls `GET /api/characters` and `GET /api/quotes` on `himym-api.vercel.app`.
 - **The Movie Database (TMDB) API v3** supplies optional series backdrops, cast portraits, season art, and episode stills. The site’s `GET /api/tmdb` endpoint calls TMDB’s `/3/tv/1100` endpoints.
 - **GroqCloud Chat Completions API** supplies optional replies to player questions and follow-ups in The Mosby Margins. The site’s `POST /api/hints` endpoint calls Groq with the `openai/gpt-oss-20b` model.
 
@@ -26,8 +26,8 @@ Choose **Let's see the diary** on the opening screen to reach the wiki homepage.
 | [Seasons](https://legendiary.vercel.app/seasons) | Browse the season timeline and open each season’s episode list. |
 | [Episodes](https://legendiary.vercel.app/episodes) | Search by title, summary, or episode code. Filter by season or favorites, sort the list, and load more results. Open an episode for its synopsis, air date, and related episodes. |
 | [Quotes](https://legendiary.vercel.app/quotes) and [The Pub](https://legendiary.vercel.app/pub) | Browse attributed quotes, explore interactive props and conversations, and try the jukebox. |
-| [Games](https://legendiary.vercel.app/games) | Play The Playbook, The Unreliable Narrator, Identity Crisis, Guess the Episode, and Slap Bet. |
-| [Evidence Board](https://legendiary.vercel.app/evidence) | Pin a season date, an episode, and a character, then choose **Connect the records**. |
+| [Games](https://legendiary.vercel.app/games) | Play The Playbook, Quote Detective, Identity Crisis, Guess the Episode, and Slap Bet. |
+| [Evidence Board](https://legendiary.vercel.app/evidence) | Pin the season’s premiere date, opening episode, and featured character. Connect the records to mark the season as reviewed, then reopen it from **Recovered Memories**. Pull the red thread to collect a keepsake for the extra ending. |
 | [The Mystery](https://legendiary.vercel.app/story) | Investigate four chapters, consult The Mosby Margins, and recover up to four endings. |
 | [Memory Collection](https://legendiary.vercel.app/collection) | Find Easter eggs on wiki cards and earn keepsakes from activities. Move the floating book, select it to open the collection, then turn pages by dragging, swiping, or using the page controls. |
 
@@ -56,7 +56,7 @@ flowchart TD
 
 ## The Mystery architecture
 
-**The Play That Never Happened** begins in **The Mystery**. In each chapter, inspect the documents, choose a conclusion, tick **Cite** for each supporting record, and select **Check deduction**. Chapter 2 also asks you to order the timeline. Feedback identifies missing required citations, and reviewed records marked **Optional reference** can be cited. In Chapters 1–3, a correct deduction unlocks **Continue**.
+**The Play That Never Happened** begins in **The Mystery**. In each chapter, inspect the documents, choose a conclusion, tick **Cite** for each supporting record, and select **Check deduction**. Chapter 2 also asks you to order the timeline. Feedback identifies missing required citations. Records marked **Optional reference** provide context. In Chapters 1–3, a correct deduction unlocks **Continue**.
 
 ```mermaid
 flowchart TD

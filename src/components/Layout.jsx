@@ -21,11 +21,29 @@ export default function Layout() {
   const [morePath, setMorePath] = useState('');
   const positions = useRef(new Map());
   const main = useRef(null);
+  const menuButton = useRef(null);
+  const moreButton = useRef(null);
   const route = location.pathname + location.search;
   const focusedRoute = useRef(route);
   const key = location.key;
   const menu = menuPath === key;
   const more = morePath === key;
+
+  function closeNavigation() {
+    setMenuPath('');
+    setMorePath('');
+  }
+
+  function escapeNavigation(event) {
+    if (event.key !== 'Escape') return;
+    if (more) {
+      setMorePath('');
+      moreButton.current?.focus();
+    } else if (menu) {
+      closeNavigation();
+      menuButton.current?.focus();
+    }
+  }
   useLayoutEffect(() => {
     const record = () => positions.current.set(key, window.scrollY);
     const destination = navigation === 'POP' ? positions.current.get(key) ?? 0 : 0;
@@ -67,19 +85,21 @@ export default function Layout() {
   return <>
     <div inert={intro ? true : undefined}>
       <a href="#main" className="skip-link">Skip to content</a>
-      <header className="site-header">
+      <header className="site-header" onKeyDown={escapeNavigation}>
         <div className="nav-inner">
-          <Link to="/" className="brand" aria-label="Legendiary! home"><img src="/playbook.svg" alt="" width="40" height="40" /><span>Legen<strong>diary</strong>!</span></Link>
-          <nav className={'main-nav ' + (menu ? 'is-open' : '')} aria-label="Main navigation">
-            {links.map(([url, name]) => <NavLink end={url === '/'} to={url} key={url}>{name}</NavLink>)}
-            <div className="nav-more" onKeyDown={(event) => { if (event.key === 'Escape') { setMorePath(''); event.currentTarget.querySelector('button').focus(); } }}>
-              <button type="button" aria-expanded={more} onClick={() => setMorePath(more ? '' : key)}>More <ChevronDown size={13} /></button>
-              {more && <div className="nav-dropdown">{extras.map(([url, name]) => <NavLink key={url} to={url}>{name}</NavLink>)}</div>}
+          <Link to="/" className="brand" aria-label="Legendiary! home" onClick={closeNavigation}><img src="/playbook.svg" alt="" width="40" height="40" /><span>Legen<strong>diary</strong>!</span></Link>
+          <nav className={'main-nav ' + (menu ? 'is-open' : '')} id="main-navigation" aria-label="Main navigation">
+            {links.map(([url, name]) => <NavLink end={url === '/'} to={url} key={url} onClick={closeNavigation}>{name}</NavLink>)}
+            <div className="nav-more" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setMorePath(''); }}>
+              <button type="button" ref={moreButton} aria-expanded={more} aria-controls="more-navigation"
+                onClick={() => setMorePath(more ? '' : key)}>More <ChevronDown size={13} aria-hidden="true" /></button>
+              <div className="nav-dropdown" id="more-navigation" hidden={!more}>{extras.map(([url, name]) => <NavLink key={url} to={url} onClick={closeNavigation}>{name}</NavLink>)}</div>
             </div>
           </nav>
           <div className="nav-actions flex items-center">
             <button className="icon-button sound-toggle" aria-label={state.sound ? 'Mute sound' : 'Enable sound'} title="Sound preference" onClick={() => { set('sound', !state.sound); chime(!state.sound); }}>{state.sound ? <Volume2 size={18} /> : <VolumeX size={18} />}</button>
-            <button className="icon-button hamburger" aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu} onClick={() => { setMenuPath(menu ? '' : key); setMorePath(''); }}>{menu ? <X size={22} /> : <Menu size={22} />}</button>
+            <button className="icon-button hamburger" ref={menuButton} aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu}
+              aria-controls="main-navigation" onClick={() => { setMenuPath(menu ? '' : key); setMorePath(''); }}>{menu ? <X size={22} /> : <Menu size={22} />}</button>
           </div>
         </div>
       </header>

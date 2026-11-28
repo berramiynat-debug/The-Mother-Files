@@ -140,6 +140,69 @@
 .book-page-count { font-variant-numeric: tabular-nums; }
 .book-instructions { margin-top: 8px; }
 .collection-page .memory-wall { margin-top: 36px; }
+.memory-wall .panel-heading { margin-bottom: 14px; }
+.memory-wall-board {
+  display: grid;
+  min-height: 224px;
+  place-items: center;
+  padding: clamp(26px, 5vw, 50px) clamp(16px, 5vw, 50px);
+  border: 7px solid #704b34;
+  border-radius: 5px;
+  background:
+    radial-gradient(ellipse at top, #c18d64aa, transparent 72%),
+    radial-gradient(ellipse at 38% 65%, #2b190f3d .8px, transparent 1.6px) 0 0 / 7px 9px,
+    radial-gradient(ellipse at 65% 30%, #efbc8740 .7px, transparent 1.4px) 2px 3px / 11px 7px,
+    radial-gradient(ellipse at 35% 27%, #45291930 1px, transparent 2px) 3px 1px / 13px 17px,
+    #795639;
+  box-shadow: inset 0 2px 14px #281a12b3, 0 7px 18px #060c1280;
+}
+.memory-wall-notes { display: flex; flex-wrap: wrap; justify-content: center; gap: 32px 24px; width: 100%; }
+.memory-wall-note {
+  --note-color: #f5df87;
+  --note-fold: #ddbd63;
+  --note-angle: -3deg;
+  position: relative;
+  width: min(100%, 198px);
+  min-height: 145px;
+  padding: 29px 18px 18px;
+  color: #2e2624;
+  background: linear-gradient(166deg, #fff7cc55 0%, transparent 33%, transparent 84%, var(--note-fold) 100%), var(--note-color);
+  border-radius: 1px 1px 9px 1px / 1px 1px 4px 1px;
+  box-shadow: 2px 9px 12px -4px #2d180fa8, 1px 2px 3px #2b190f59;
+  font: 600 1.55rem/1.04 'Caveat Variable', 'Segoe Print', cursive;
+  overflow-wrap: anywhere;
+  transform: rotate(var(--note-angle));
+}
+.memory-wall-note:nth-child(3n + 2) { --note-color: #eabeb7; --note-fold: #cd9790; --note-angle: 3deg; }
+.memory-wall-note:nth-child(3n + 3) { --note-color: #b8d5d9; --note-fold: #91b7bd; --note-angle: -1deg; }
+.memory-wall-note::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 33% 25%, #ffb8a3, #a33b40 55%, #5c2431 90%);
+  box-shadow: 2px 3px 3px #35221985;
+}
+.memory-wall-note:nth-child(even)::before {
+  top: -7px;
+  left: calc(50% - 29px);
+  width: 58px;
+  height: 19px;
+  border-radius: 1px;
+  background: repeating-linear-gradient(95deg, #fff5d229 0 2px, transparent 2px 4px), #f1d4a8cc;
+  box-shadow: 1px 1px 3px #35221955;
+  transform: rotate(-9deg);
+}
+.memory-wall-note strong { display: block; font-size: 1.9rem; font-weight: 700; }
+.memory-wall-note span { display: block; margin-top: 7px; }
+.memory-wall-note.memory-wall-sealed { --note-color: #ead6b5; --note-fold: #d0b992; }
+.memory-wall-intro { width: min(100%, 225px); }
+.memory-wall-intro a { color: #652c2d; font-weight: 700; text-decoration: underline; text-underline-offset: .12em; }
+.memory-wall-intro a:focus-visible { outline-color: #652c2d; }
+.collection-records { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; margin-top: 18px; font-size: .9rem; }
 
 @media (max-width: 720px) {
   .collection-page .page-heading { align-items: stretch; }

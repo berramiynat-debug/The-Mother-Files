@@ -13,11 +13,11 @@ import Reaction from '../features/games/Reaction.jsx';
 import Playbook from '../features/games/Playbook.jsx';
 
 const catalog = [
-  ['playbook', NotebookPen, 'The Playbook', 'Barney’s decision game gives you five choices from a night at the booth.'],
-  ['narrator', Quote, 'The Unreliable Narrator', 'Figure out who said what before I accidentally give myself credit again.'],
+  ['playbook', NotebookPen, 'The Playbook', 'Try Barney’s booth practice game. Finish five decisions to recover a Playbook keepsake.'],
+  ['narrator', Quote, 'Quote Detective', 'Match quotes to their speakers to add notes to the Memory Wall. Three correct answers recover a keepsake.'],
   ['identity', Fingerprint, 'Identity Crisis', 'Match the nicknames to my friends. If in doubt, remember who liked making business cards.'],
-  ['episode', Clapperboard, 'Guess the Episode', 'I saved stills from some of our nights. See if you can match ten of them.'],
-  ['reaction', Timer, 'Slap Bet', 'Test your reflexes. Your uncle Marshall would like you to read the rules first.'],
+  ['episode', Clapperboard, 'Guess the Episode', 'Identify episodes from TVmaze synopses and stills. Seven correct answers recover a Screening Room keepsake.'],
+  ['reaction', Timer, 'Slap Bet', 'Time your taps in Marshall’s five-attempt reflex game. One hit recovers a keepsake.'],
 ];
 
 function EpisodeQuiz() {
@@ -49,8 +49,11 @@ function EpisodeQuiz() {
     <option value="">All available seasons</option>{seasons.map((value) => <option key={value} value={value}>Season {value}</option>)}</select></label>
     <label className="field-label">Difficulty <select value={difficulty} onChange={(event) => { setDifficulty(event.target.value); replay(); }}>
       <option>Standard</option><option>Challenge</option></select></label></div>
-    <Status resource={resource}>{questions.length ? <Quiz key={run + ':' + state.spoilers} questions={questions} win="episode" threshold={7} onReplay={replay} />
-      : <Empty title="Too few episode clues" />}</Status></>;
+    <p className="mb-4">Challenge shortens the synopsis and hides the still when a synopsis is available. Changing a setting starts a new quiz.</p>
+    <Status resource={resource}>{questions.length ? <>
+      {questions.length < 7 && <p className="mb-4">Practice round. To play for the keepsake, choose a season with at least seven clues or show all seasons.</p>}
+      <Quiz key={run + ':' + state.spoilers} questions={questions} win="episode" threshold={7} onReplay={replay} />
+    </> : <Empty title="Too few episode clues"><p>Choose another season or show all seasons for more clues.</p></Empty>}</Status></>;
 }
 
 function IdentityQuiz() {
@@ -64,7 +67,7 @@ function IdentityQuiz() {
     ).map((alias) => ({
       answer: row.name, options: names, prompt: 'Who used the alias “' + alias + '”?', label: 'HIMYM Character API',
       memory: alias === 'Swarley' ? 'swarley' : alias === 'Robin Sparkles' ? 'sparkles' : null,
-      explanation: alias === 'Swarley' ? 'The coffee cup just made it into the case file.' : '',
+      explanation: alias === 'Swarley' ? 'Swarley was the name on Barney’s coffee cup.' : '',
     })));
     const swarley = identity.find((row) => row.memory === 'swarley');
     const random = seededRandom(run);
@@ -95,10 +98,13 @@ function Narrator() {
     return buildQuestions(speakerClues, 7, seededRandom(run));
   }, [canon.data, quotes.data, state.spoilers, run]);
   return <Status resource={canon}><Status resource={quotes}>
-    {questions.length >= 5 ? <Quiz key={run + ':' + state.spoilers} questions={questions} win="narrator" threshold={3} onReplay={() => { setRun(Math.random()); quotes.retry(); }} />
-      : !state.spoilers ? <SpoilerLock>The Character API omits episode dates. Allow spoilers to play with unclassified lines.</SpoilerLock>
+    {questions.length >= 5 ? <>
+      <div className="button-row mb-4"><SpoilerToggle /></div>
+      <Quiz key={run + ':' + state.spoilers} questions={questions} win="narrator" threshold={3} onReplay={() => { setRun(Math.random()); quotes.retry(); }} />
+    </> : !state.spoilers ? <SpoilerLock>Too few quotes have spoiler-safe episode dates. Allow spoilers to play with these lines.</SpoilerLock>
       : <Empty title="More voices needed"><p>{questions.length} playable lines recovered across {names.length} possible speakers. Five distinct lines are required.</p>
-        <button className="button secondary" onClick={quotes.retry}>Recover more quotes</button></Empty>}
+        <div className="button-row"><SpoilerToggle />
+          <button className="button secondary" onClick={quotes.retry}>Recover more quotes</button></div></Empty>}
   </Status></Status>;
 }
 
@@ -111,10 +117,10 @@ export default function Games() {
   const Screen = Object.hasOwn(screens, game) ? screens[game] : null;
   return <section className="wrap page">
     {meta && <Link className="back-link" to="/games">‹ All games</Link>}
-    <PageHeading eyebrow="Archive arcade" title={meta?.[2] ?? 'The game room.'} description={meta?.[3] ?? 'I tried to make a case file with no games in it. I shouldn’t have asked Barney to proofread.'}>
-      {(game === 'episode' || game === 'narrator') && <SpoilerToggle />}
+    <PageHeading eyebrow="Archive arcade" title={meta?.[2] ?? 'The game room.'} description={meta?.[3] ?? 'Play side games inspired by the series and collect memories for your archive.'}>
+      {game === 'episode' && <SpoilerToggle />}
     </PageHeading>
-    {!Screen && <p className="mb-5">Looking for the missing Playbook page? <Link className="text-link" to="/story">Play the main mystery</Link>.</p>}
+    {!Screen && <p className="mb-5">To investigate the missing Playbook page, <Link className="text-link" to="/story">play The Fifth Alibi</Link>.</p>}
     {Screen ? <Screen key={game} /> : <div className="game-catalog grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {catalog.map(([id, Icon, title, description]) => <Link className="game-tile" key={id} to={'/games?game=' + id}><Icon size={27} /><h2>{title}</h2><p>{description}</p><span><Gamepad2 size={16} /> Play</span></Link>)}
     </div>}

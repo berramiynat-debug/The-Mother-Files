@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Check, CircleHelp, FolderOpen, LockKeyhole } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { useArchive } from '../context/archiveContext.js';
 import { casePremise, caseTitle, chapters, endings, exhibits, roles } from '../data/investigation.js';
 import { beginCase, firstInvestigation, transitionCase } from '../features/story/logic.js';
@@ -49,8 +48,7 @@ export default function Story() {
   }
 
   async function inspect(id) {
-    const reward = { custody: 'envelope', aliases: 'swarley' }[id];
-    if (await dispatch({ type: 'inspect', id }, false, reward)) {
+    if (await dispatch({ type: 'inspect', id }, false, id === 'custody' ? 'envelope' : undefined)) {
       requestAnimationFrame(() => document.getElementById('case-record-' + id)?.focus({ preventScroll: true }));
     }
   }
@@ -75,12 +73,12 @@ export default function Story() {
           </>}
         </div>
         {awaitingStart ? <>
-          <p className="note">Your umbrella case save is archived on this device. Start a fresh case to investigate The Fifth Alibi. Your memories, favorites, and settings are still here.</p>
+          <p className="note">Your earlier case save is archived on this device. You can start investigating The Fifth Alibi with your existing memories, favorites, and settings.</p>
           <button className="button primary" onClick={restart}>Start the Playbook case</button>
         </> : !ending && <>
-          <Suspense fallback={null}>
-            <HintNotebook key={sceneKey + ':' + solved} progress={progress} spoilers={state.spoilers} incorrect={incorrectChapter === chapter.id} />
-          </Suspense>
+          {!solved && <Suspense fallback={null}>
+            <HintNotebook key={sceneKey} progress={progress} spoilers={state.spoilers} incorrect={incorrectChapter === chapter.id} />
+          </Suspense>}
           <CaseScene key={sceneKey} chapter={chapter} progress={progress} inspect={inspect} dispatch={dispatch}
             onIncorrect={(incorrect) => setIncorrectChapter(incorrect ? chapter.id : '')} />
           {solved && (index === chapters.length - 1 ? <CaseFinale unlocked={state.unlocked} close={closeCase} /> :
@@ -106,12 +104,14 @@ export default function Story() {
         </details>}
         <details className="case-help">
           <summary><CircleHelp size={16} aria-hidden="true" /> How to play</summary>
-          <p>Inspect the records, cite the ones that support your answer, and check your deduction. Your sibling’s notebook offers hints. This device saves which records you’ve read and deductions you’ve completed.</p>
-          {!awaitingStart && <label className="field-label">Your role <select value={progress.role} onChange={(event) => dispatch({ type: 'role', role: event.target.value })}>
-            {Object.entries(roles).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select></label>}
+          <p>Inspect the records, cite the ones that support your answer, and check your deduction. This device saves which records you’ve read and deductions you’ve completed.</p>
+          {!awaitingStart && !ending && !solved && <>
+            <p>Choose a guidance style for your sibling’s next-step hints.</p>
+            <label className="field-label">Guidance style <select value={progress.role} onChange={(event) => dispatch({ type: 'role', role: event.target.value })}>
+              {Object.entries(roles).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select></label>
+          </>}
           {!ending && progress.discovered.length > 0 && <button className="button secondary case-restart" onClick={restart}>Restart investigation</button>}
-          <p><Link className="text-link" to="/episodes">Browse the archive</Link></p>
         </details>
       </aside>
     </div>

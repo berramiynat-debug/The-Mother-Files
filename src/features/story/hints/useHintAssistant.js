@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { askNotebook } from '../../../services/providers/hintService.js';
-import { fallbackQuestionReply } from './customHints.js';
+import { evidenceHint, fallbackQuestionReply } from './customHints.js';
 import { availableHintLevel, containsCredential, guidedHint, hintHistoryLimit, hintRequestState, isInstructionOverride, questionLanguage, questionLimit } from './hintContext.js';
 
 export function useHintAssistant(progress, spoilers) {
@@ -20,7 +20,8 @@ export function useHintAssistant(progress, spoilers) {
 
   function quick(topic, label, requestedLevel = level) {
     const state = hintRequestState(progress, spoilers, requestedLevel);
-    append(label, guidedHint(state, topic, 'en', progress.role), 'guided');
+    const text = topic === 'evidence' ? evidenceHint(state) : guidedHint(state, topic, 'en', progress.role);
+    append(label, text, 'guided');
   }
 
   function more() {
