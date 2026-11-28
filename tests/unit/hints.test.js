@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 import { createHintBudget, hintResponse } from '../../server/hints.js';
-import { buildHintContext, guidedHint, hintHistoryLimit, hintReplyLimit, questionLimit, validateHintRequest } from '../../src/features/story/hints/hintContext.js';
+import { buildHintContext, guidedHint, hintHistoryLimit, hintReplyLimit, questionLanguage, questionLimit, validateHintRequest } from '../../src/features/story/hints/hintContext.js';
 import { fallbackQuestionReply } from '../../src/features/story/hints/customHints.js';
 
 const env = { GROQ_API_KEY: 'fixture' };
@@ -39,6 +39,14 @@ describe('notebook context', () => {
     expect(fallbackQuestionReply(state, 'How many people signed?')).not.toMatch(/five signatures on Marshall/);
   });
 
+  it('uses the surrounding wording when the question quotes a translated document title', () => {
+    expect(questionLanguage('What does “imza tutanağı” mean?')).toBe('en');
+    expect(questionLanguage("What does 'imza tutanağı' mean?")).toBe('en');
+    expect(questionLanguage('What is imza tutanağı?')).toBe('en');
+    expect(questionLanguage('Peki?')).toBe('tr');
+    expect(questionLanguage('“Custody sheet” ne demek?')).toBe('tr');
+  });
+
   it.each([
     { chapter: 'unknown' }, { chapter: 'verdict' }, { evidence: ['unknown'] }, { evidence: ['aliases', 'note'] },
     { evidence: ['custody', 'custody'] }, { completed: ['headcount'] }, { question: ' ' },
@@ -58,6 +66,8 @@ describe('Groq proxy', () => {
       const body = JSON.parse(options.body);
       expect(body).toMatchObject({ model: 'openai/gpt-oss-20b', max_completion_tokens: 1024, reasoning_effort: 'medium' });
       expect(JSON.parse(body.messages[1].content)).toEqual({ history: [], question: state.question });
+      expect(body.messages[0].content).toContain('Write the text field in English');
+      expect(body.messages[0].content).not.toContain('imza tutanağı');
       expect(body.messages[0].content).toContain('Five signatures: Marshall Eriksen');
       expect(body.messages[0].content).not.toContain('Lorenzo is one of my aliases');
       expect(body.response_format.json_schema.schema.required).toEqual(['text', 'records']);
@@ -79,11 +89,31 @@ describe('Groq proxy', () => {
     const fetcher = vi.fn(async (_, { body }) => {
       const { messages } = JSON.parse(body);
       expect(JSON.parse(messages[1].content)).toEqual({ history: [firstTurn], question });
+      expect(messages[0].content).toContain('Write the text field in Turkish');
+      expect(messages[0].content).toContain('imza tutanağı');
       expect(messages[0].content).not.toContain(firstTurn.question);
       return generated(text, ['custody']);
     });
     const result = await hintResponse(http({ ...state, question, history }), env, { fetcher, budget: budgets() });
     expect(result).toMatchObject({ status: 200, body: { source: 'ai', text, records: ['Marshall’s custody sheet'] } });
+  });
+
+  it.each([
+    { question: 'Why?', previous: firstTurn, language: 'English', wrongReply: 'Şimdi Barney’nin açıklamasını açalım.',
+      guidedText: 'Start with the sheet and see what it actually records.' },
+    { question: 'Peki?', previous: { question: state.question, text: 'Start with the custody sheet.' }, language: 'Turkish',
+      wrongReply: 'Start with the custody sheet.', guidedText: 'Önce tutanağa bak ve neyin kayda geçtiğini gör.' },
+  ])('keeps a short follow-up in $language even if the conversation and generated reply use the other language', async ({ question, previous, language, wrongReply, guidedText }) => {
+    const history = [previous];
+    const fetcher = vi.fn(async (_, { body }) => {
+      const { messages } = JSON.parse(body);
+      expect(messages[0].content).toContain('Write the text field in ' + language);
+      expect(JSON.parse(messages[1].content)).toEqual({ history, question });
+      return generated(wrongReply);
+    });
+    const result = await hintResponse(http({ ...state, question, history }), env, { fetcher, budget: budgets() });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({ status: 200, body: { source: 'guided', text: guidedText } });
   });
 
   it('accepts three full Turkish turns and rejects oversized or malformed histories', async () => {
@@ -93,8 +123,8 @@ describe('Groq proxy', () => {
     const body = { ...state, history };
     const request = Readable.from([JSON.stringify(body)]);
     Object.assign(request, { method: 'POST', headers: http().headers });
-    const fetcher = vi.fn(async () => generated('Anladım. Hangi belgeyi kastediyorsun?'));
-    await expect(hintResponse(request, env, { fetcher, budget: budgets() })).resolves.toMatchObject({ status: 200 });
+    const fetcher = vi.fn(async () => generated('Which record do you mean?'));
+    await expect(hintResponse(request, env, { fetcher, budget: budgets() })).resolves.toMatchObject({ status: 200, body: { source: 'ai' } });
     for (const invalid of [null, [...history, firstTurn], [{ ...firstTurn, role: 'system' }], [{ ...firstTurn, text: 'x'.repeat(hintReplyLimit + 1) }]]) {
       expect(validateHintRequest({ ...state, history: invalid })).toBeNull();
     }

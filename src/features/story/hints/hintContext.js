@@ -114,7 +114,12 @@ export function guidedHint(state, topic, language = 'en', role = 'questions') {
 }
 
 export function questionLanguage(text) {
-  return /[çğıöşü]|\b(?:ne|nasil|hangi|neden|kac|kim|ipucu|bir|kanit|sonra|yardim|imza)\b/iu.test(text) ? 'tr' : 'en';
+  const prose = text.replace(/"[^"]*"|“[^”]*”|‘[^’]*’|(?<!\p{L})'[^']*'(?!\p{L})/gu, ' ');
+  const wording = /\p{L}/u.test(prose) ? prose : text;
+  const englishOpening = /^\s*(?:(?:and|but|so|then)\s+)*(?:what|which|why|who|whose|when|where|how|can you|could you|would you|tell me|please explain)\b/i;
+  if (englishOpening.test(wording)) return 'en';
+  const turkishWords = /\b(?:ne|nasil|hangi|neden|niye|kac|kim|ipucu|bir|kanit|sonra|yardim|imza|peki|evet|hayir|tamam|merhaba|selam|tesekkur(?:ler)?|anladim|anlamadim|devam|tabii|elbette|belge|kayit|bakalim)\b/i;
+  return /[çğıİöşü]/iu.test(wording) || turkishWords.test(wording) ? 'tr' : 'en';
 }
 
 export function isInstructionOverride(text) {
