@@ -80,16 +80,18 @@ function Booth({ onInspect }) {
   const [message, setMessage] = useState('');
   const { state, unlock } = useArchive();
   const photoRecovered = state.unlocked.includes('photo');
+  const photoAction = photoRecovered ? 'Booth photograph recovered' : 'Inspect the booth photograph';
   const ask = (line) => { onInspect(); setMessage(line); };
   return <><p>Aunt Lily saved the corner table. Ask her about the case or inspect the photograph she brought from the booth.</p>
+    <button type="button" className="booth-photo" aria-label={photoAction} aria-disabled={photoRecovered}
+      onClick={photoRecovered ? undefined : () => { onInspect(); unlock('photo'); }}>
+      <img src="/booth-group-photo.webp" alt="Five friends posing together at MacLaren’s corner booth" width="768" height="512" />
+      <span>{photoAction}</span>
+    </button>
     <div className="choice-grid"><button className="choice" onClick={() => ask('Aunt Lily: “Start with the signed records in Barney’s envelope. Your dad can remember every drink and still get the order wrong.”')}>Ask about The Fifth Alibi</button>
       <button className="choice" onClick={() => ask('Aunt Lily: “A reservation tells you who the booth was booked for. For what actually happened that night, check the records the bar kept afterward.”')}>Ask about the booth reservation</button></div>
     {message && <p className="note" aria-live="polite">{message}</p>}
     <div className="button-row">
-      <button className="button secondary aria-disabled:cursor-default aria-disabled:opacity-60" aria-disabled={photoRecovered}
-        onClick={photoRecovered ? undefined : () => { onInspect(); unlock('photo'); }}>
-        {photoRecovered ? 'Booth photograph recovered' : 'Inspect the booth photograph'}
-      </button>
       <Link className="text-link" to="/story">Open the investigation</Link>
     </div></>;
 }

@@ -19,6 +19,7 @@ export default function Evidence() {
   const choose = (key) => setSelected((previous) => previous.includes(key) ? previous.filter((item) => item !== key) : [...previous, key]);
   const connected = state.connections.includes(season);
   const threadRecovered = state.unlocked.includes('string');
+  const threadAction = threadRecovered ? 'Red thread recovered' : 'Pull the loose thread';
 
   function connect() {
     set('connections', (items) => items.includes(season) ? items : [...items, season]);
@@ -54,13 +55,15 @@ export default function Evidence() {
         <p className="credit">Season, episode, and character records by TVmaze.</p>
       </>}
     </Status>
-    <section className="panel evidence-keepsake">
-      <div><h2>The red thread</h2><p>{threadRecovered ? 'Filed in Recovered Memories. This keepsake counts toward the extra ending of The Fifth Alibi.' : 'Recover this keepsake for the extra ending of The Fifth Alibi.'}</p></div>
-      <div className="button-row">
-        <button className="button secondary" aria-disabled={threadRecovered}
-          onClick={threadRecovered ? undefined : () => unlock('string')}>
-          {threadRecovered ? 'Red thread recovered' : 'Pull the loose thread'}
-        </button>
+    <section className="panel evidence-keepsake" aria-labelledby="red-thread-title">
+      <button type="button" className="evidence-thread-prop" aria-label={threadAction} aria-disabled={threadRecovered}
+        onClick={threadRecovered ? undefined : () => unlock('string')}>
+        <span className="evidence-thread-art"><img src="/red-thread.webp" alt="Red cotton thread looped around a brass pushpin" width="480" height="240" /></span>
+        <span className="evidence-thread-label">{threadAction}</span>
+      </button>
+      <div>
+        <h2 id="red-thread-title">The red thread</h2>
+        <p>{threadRecovered ? 'Filed in Recovered Memories. This keepsake counts toward the extra ending of The Fifth Alibi.' : 'Recover this keepsake for the extra ending of The Fifth Alibi.'}</p>
         <Link className="text-link" to="/story">Return to the case</Link>
       </div>
     </section>
